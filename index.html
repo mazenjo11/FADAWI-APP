@@ -26,24 +26,23 @@ label,.row span{flex:1}
 input{width:42%;font:inherit;font-weight:700;text-align:center;direction:ltr;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--in);color:var(--ink)}
 output{font-weight:700;font-size:1.1rem;direction:ltr}
 .bad{color:var(--bad)}
+button{width:100%;font:inherit;font-weight:700;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--head);color:var(--headink)}
 #err{color:var(--bad);text-align:center;font-weight:700;min-height:1.5em}
 </style>
 </head>
 <body>
 <main>
 <h1>آلة حاسبة للتسعير بالليرة السورية مع الحماية من تقلب الصرف</h1>
-<section><h2>أولاً: المدخلات</h2><div id="ins"></div></section>
+<section><h2>أولاً: المدخلات</h2><div id="ins"></div><div class="row"><button id="clr" type="button">مسح جميع الخانات</button></div></section>
 <div id="err" role="alert"></div>
 <section><h2>ثانياً: النتائج</h2><div id="outs"></div></section>
 </main>
 <script>
-const INS=[["C","تكلفة شراء السيارة بالدولار",16000],["P","سعر البيع بالدولار (قبل صدور القرار)",18500],["D","الدفعة الأولى بالدولار",10000],["r","سعر صرف السوق بتاريخ البيع (ليرة جديدة للدولار)",150],["g","هامش الأمان على الجزء المقسط %",10],["n","عدد أشهر التقسيط",12],["e","سعر الصرف المتوقع أن يصل إليه",180]];
+const INS=[["C","تكلفة شراء السيارة بالدولار"],["P","سعر البيع بالدولار (قبل صدور القرار)"],["D","الدفعة الأولى بالدولار"],["r","سعر صرف السوق بتاريخ البيع (ليرة جديدة للدولار)"],["g","هامش الأمان على الجزء المقسط %"],["n","عدد أشهر التقسيط"],["e","سعر الصرف المتوقع أن يصل إليه"]];
 const OUTS=["سعر البيع (ليرة سورية جديدة)","الدفعة الأولى (ليرة سورية جديدة)","قيمة القسط الشهري (ليرة سورية جديدة)","قيمة القسط بالدولار","المحصل من الأقساط بالدولار","إجمالي المحصل مع الدفعة الأولى (دولار)","صافي الربح بالدولار بعد التقلب"];
 const $=id=>document.getElementById(id);
-let saved={};
-try{saved=JSON.parse(localStorage.getItem("fp"))||{}}catch(e){}
+try{localStorage.removeItem("fp")}catch(e){}
 $("ins").innerHTML=INS.map(([k,t,v])=>`<div class="row"><label for="${k}">${t}</label><input id="${k}" inputmode="decimal" autocomplete="off"></div>`).join("");
-INS.forEach(([k,,v])=>$(k).value=saved[k]??v);
 $("outs").innerHTML=OUTS.map((t,i)=>`<div class="row"><span>${t}</span><output id="o${i}"></output></div>`).join("");
 function num(s){
   s=s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[,٬%\s]/g,"");
@@ -52,10 +51,10 @@ function num(s){
 function calc(){
   const v={},raw={};
   INS.forEach(([k])=>{raw[k]=$(k).value;v[k]=num(raw[k])});
-  try{localStorage.setItem("fp",JSON.stringify(raw))}catch(e){}
   const {C,P,D,r,n,e}=v,g=v.g/100;
   let msg="";
-  if(Object.values(v).some(x=>!isFinite(x)||x<0))msg="أدخل أرقاماً صحيحة في جميع الخانات";
+  if(Object.values(raw).some(x=>x.trim()===""))msg="عبّئ جميع الخانات لتظهر النتائج";
+  else if(Object.values(v).some(x=>!isFinite(x)||x<0))msg="أدخل أرقاماً صحيحة في جميع الخانات";
   else if(r<=0||e<=0)msg="سعر الصرف يجب أن يكون أكبر من صفر";
   else if(!Number.isInteger(n)||n<1||n>60)msg="عدد الأشهر من 1 إلى 60";
   else if(D>P)msg="الدفعة الأولى أكبر من سعر البيع";
@@ -72,8 +71,10 @@ function calc(){
     o.className=!msg&&res[i]<0?"bad":"";
   });
 }
+function clearAll(){INS.forEach(([k])=>$(k).value="");calc()}
 $("ins").addEventListener("input",calc);
-calc();
+$("clr").addEventListener("click",clearAll);
+addEventListener("pageshow",clearAll);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
