@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حاسبة التسعير بالليرة السورية</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#8cc63f">
+<meta name="claude:search" content="حاسبة تسعير سيارات بالتقسيط بالليرة السورية. يُدخل المستخدم التكلفة والسعر والدفعة الأولى وأسعار الصرف، فتظهر الأقساط وصافي الربح المتوقع بالدولار.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f3f6ee;--card:#fff;--ink:#17210f;--line:#cfd9c0;--head:#8cc63f;--headink:#10200a;--in:#fff8dc;--bad:#c62828;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12160f;--card:#1c2217;--ink:#eef3e8;--line:#3a4630;--head:#5f8f26;--headink:#fff;--in:#322d17;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12160f;--card:#1c2217;--ink:#eef3e8;--line:#3a4630;--head:#5f8f26;--headink:#fff;--in:#322d17;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Tahoma,Arial,sans-serif;padding:12px}
+main{max-width:520px;margin:auto}
+h1,h2{background:var(--head);color:var(--headink);margin:0;text-align:center;padding:10px;border-radius:10px 10px 0 0}
+h1{font-size:1.1rem;border-radius:10px;margin-bottom:12px}
+h2{font-size:1rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}
+label,.row span{flex:1}
+input{width:42%;font:inherit;font-weight:700;text-align:center;direction:ltr;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--in);color:var(--ink)}
+output{font-weight:700;font-size:1.1rem;direction:ltr}
+.bad{color:var(--bad)}
+#err{color:var(--bad);text-align:center;font-weight:700;min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<h1>آلة حاسبة للتسعير بالليرة السورية مع الحماية من تقلب الصرف</h1>
+<section><h2>أولاً: المدخلات</h2><div id="ins"></div></section>
+<div id="err" role="alert"></div>
+<section><h2>ثانياً: النتائج</h2><div id="outs"></div></section>
+</main>
+<script>
+const INS=[["C","تكلفة شراء السيارة بالدولار",16000],["P","سعر البيع بالدولار (قبل صدور القرار)",18500],["D","الدفعة الأولى بالدولار",10000],["r","سعر صرف السوق بتاريخ البيع (ليرة جديدة للدولار)",150],["g","هامش الأمان على الجزء المقسط %",10],["n","عدد أشهر التقسيط",12],["e","سعر الصرف المتوقع أن يصل إليه",180]];
+const OUTS=["سعر البيع (ليرة سورية جديدة)","الدفعة الأولى (ليرة سورية جديدة)","قيمة القسط الشهري (ليرة سورية جديدة)","قيمة القسط بالدولار","المحصل من الأقساط بالدولار","إجمالي المحصل مع الدفعة الأولى (دولار)","صافي الربح بالدولار بعد التقلب"];
+const $=id=>document.getElementById(id);
+let saved={};
+try{saved=JSON.parse(localStorage.getItem("fp"))||{}}catch(e){}
+$("ins").innerHTML=INS.map(([k,t,v])=>`<div class="row"><label for="${k}">${t}</label><input id="${k}" inputmode="decimal" autocomplete="off"></div>`).join("");
+INS.forEach(([k,,v])=>$(k).value=saved[k]??v);
+$("outs").innerHTML=OUTS.map((t,i)=>`<div class="row"><span>${t}</span><output id="o${i}"></output></div>`).join("");
+function num(s){
+  s=s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[,٬%\s]/g,"");
+  return s===""?NaN:Number(s);
+}
+function calc(){
+  const v={},raw={};
+  INS.forEach(([k])=>{raw[k]=$(k).value;v[k]=num(raw[k])});
+  try{localStorage.setItem("fp",JSON.stringify(raw))}catch(e){}
+  const {C,P,D,r,n,e}=v,g=v.g/100;
+  let msg="";
+  if(Object.values(v).some(x=>!isFinite(x)||x<0))msg="أدخل أرقاماً صحيحة في جميع الخانات";
+  else if(r<=0||e<=0)msg="سعر الصرف يجب أن يكون أكبر من صفر";
+  else if(!Number.isInteger(n)||n<1||n>60)msg="عدد الأشهر من 1 إلى 60";
+  else if(D>P)msg="الدفعة الأولى أكبر من سعر البيع";
+  $("err").textContent=msg;
+  let res=[];
+  if(!msg){
+    const adj=(P-D)*(1+g),drop=1-r/e;
+    const got=adj*(1-drop*(n+1)/(2*n));
+    res=[(D+adj)*r,D*r,adj*r/n,adj/n,got,D+got,D+got-C];
+  }
+  OUTS.forEach((_,i)=>{
+    const o=$("o"+i);
+    o.textContent=msg?"—":Math.round(res[i]).toLocaleString("en-US");
+    o.className=!msg&&res[i]<0?"bad":"";
+  });
+}
+$("ins").addEventListener("input",calc);
+calc();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
